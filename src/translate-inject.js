@@ -1,5 +1,44 @@
+;((host)=>{
+  'use strict';
+  const {id,version,cleanup,style}={
+  "id": "agy-selection-translate",
+  "version": "2.0.2",
+  "cleanup": "__ag_sel_translate_cleanup",
+  "style": "ag-sel-translate-style"
+};
+  const registry=window.__agyPublicPluginsV1 ||= Object.create(null);
+  const owner=host && typeof host.onCleanup==='function'?'theme':'native';
+  const prev=registry[id];
+  if(owner==='native'&&prev?.alive?.()&&prev.owner==='theme')return;
+  if (prev?.dispose) prev.dispose();
+  if(id==='agy-selection-translate'&&typeof window.__ag_translate_cleanup==='function'){
+    window.__ag_translate_cleanup();
+    delete window.__ag_translate_cleanup;
+  }
+  const subscriptions=new Set();
+  const scoped=Object.create(host||null);
+  Object.defineProperty(scoped,'onCleanup',{value:fn=>{if(typeof fn==='function')subscriptions.add(fn)}});
+  let fn,dead=false;
+  const entry={owner,version,alive:()=>!dead&&registry[id]===entry&&window[cleanup]===dispose,dispose};
+  function dispose(){
+    if(dead)return;
+    dead=true;
+    if(registry[id]!==entry)return;
+    try{
+      for(const cb of subscriptions)try{cb()}catch{}
+      if(fn&&!subscriptions.has(fn))fn();
+    }finally{
+      subscriptions.clear();
+      if(window[cleanup]===dispose)delete window[cleanup];
+      if(owner==='native')document.getElementById(style)?.remove();
+      if(registry[id]===entry)delete registry[id];
+    }
+  }
+  registry[id]=entry;
+  try{
+    ((ctx)=>{
 (function () {
-  const VER = '2.0.0';
+  const VER = '2.0.2';
   if (typeof window.__ag_sel_translate_cleanup === 'function') {
     try {
       window.__ag_sel_translate_cleanup();
@@ -130,24 +169,47 @@
     const chunks = [];
     let rest = text;
     while (rest.length > maxLen) {
-      let cut = rest.lastIndexOf('\n', maxLen);
-      if (cut < maxLen * 0.4) cut = rest.lastIndexOf('. ', maxLen);
-      if (cut < maxLen * 0.4) cut = rest.lastIndexOf(' ', maxLen);
-      if (cut < maxLen * 0.3) cut = maxLen;
-      chunks.push(rest.slice(0, cut + 1));
-      rest = rest.slice(cut + 1);
+      let end = rest.lastIndexOf('\n', maxLen - 1);
+      if (end >= maxLen * 0.4) {
+        end += 1;
+      } else {
+        end = rest.lastIndexOf('. ', maxLen - 2);
+        if (end >= maxLen * 0.4) {
+          end += 2;
+        } else {
+          end = rest.lastIndexOf(' ', maxLen - 1);
+          if (end >= maxLen * 0.4) {
+            end += 1;
+          } else {
+            end = maxLen;
+          }
+        }
+      }
+      // 防止在 UTF-16 高代理字符（0xD800–0xDBFF）处劈开 emoji 导致 encodeURIComponent 抛 URIError
+      if (end > 1 && end < rest.length) {
+        const prevCode = rest.charCodeAt(end - 1);
+        if (prevCode >= 0xd800 && prevCode <= 0xdbff) {
+          end -= 1;
+        }
+      }
+      chunks.push(rest.slice(0, end));
+      rest = rest.slice(end);
     }
     if (rest.length > 0) chunks.push(rest);
     return chunks;
   }
 
-  function fetchGoogleTranslateChunk(chunk, signal) {
-    return fetch('https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=zh-CN&dt=t', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
-      body: 'q=' + encodeURIComponent(chunk),
-      signal: signal
-    })
+  function fetchGoogleTranslateChunk(chunk, signal, client) {
+    const cid = client || 'dict-chrome-ex';
+    return Promise.resolve()
+      .then(() =>
+        fetch('https://translate.googleapis.com/translate_a/single?client=' + cid + '&sl=auto&tl=zh-CN&dt=t', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
+          body: 'q=' + encodeURIComponent(chunk),
+          signal: signal
+        })
+      )
       .then((res) => {
         if (!res.ok) throw new Error('HTTP ' + res.status);
         return res.json();
@@ -162,10 +224,13 @@
   }
 
   function fetchMyMemorySingle(chunk, signal) {
-    return fetch(
-      'https://api.mymemory.translated.net/get?q=' + encodeURIComponent(chunk) + '&langpair=en|zh-CN',
-      { signal: signal }
-    )
+    return Promise.resolve()
+      .then(() =>
+        fetch(
+          'https://api.mymemory.translated.net/get?q=' + encodeURIComponent(chunk) + '&langpair=en|zh-CN',
+          { signal: signal }
+        )
+      )
       .then((res) => {
         if (!res.ok) throw new Error('HTTP ' + res.status);
         return res.json();
@@ -177,12 +242,19 @@
       });
   }
 
+  function fetchMyMemorySequential(subChunks, signal) {
+    return subChunks.reduce(
+      (chain, sc) => chain.then((acc) => fetchMyMemorySingle(sc, signal).then((part) => acc + part)),
+      Promise.resolve('')
+    );
+  }
+
   function fetchTranslateChunk(chunk, signal) {
-    return fetchGoogleTranslateChunk(chunk, signal).catch((err) => {
-      if (err && err.name === 'AbortError') throw err;
-      const subChunks = splitTranslateChunks(chunk, 450);
-      return Promise.all(subChunks.map((sc) => fetchMyMemorySingle(sc, signal))).then((parts) => parts.join(''));
-    });
+    return fetchGoogleTranslateChunk(chunk, signal, 'dict-chrome-ex')
+      .catch((err1) => {
+        if (err1 && err1.name === 'AbortError') throw err1;
+        return fetchGoogleTranslateChunk(chunk, signal, 'gtx');
+      });
   }
 
   function getSelectionRect(range, ev) {
@@ -210,7 +282,8 @@
       pill.type = 'button';
       pill.id = TR_PILL_ID;
       pill.setAttribute('data-ag-token-ui', '1');
-      pill.textContent = '翻译';
+      pill.textContent = '用 Google 翻译';
+      pill.title = '点击后将选中文本发送至 Google 翻译';
       pill.addEventListener('mousedown', (ev) => {
         ev.preventDefault();
         ev.stopPropagation();
@@ -255,7 +328,7 @@
     pill.style.top = Math.round(Math.max(12, top)) + 'px';
   }
 
-  function runSelectionTranslate(rect, raw) {
+  function runSelectionTranslate(rect, raw, alternate = false) {
     if (disposed || !raw || !rect) return;
     const pop = ensureTranslatePopover();
     if (!pop) return;
@@ -280,10 +353,10 @@
     if (bodyEl) bodyEl.textContent = '正在翻译…';
     positionTranslatePopover(pop, rect);
 
-    const chunks = splitTranslateChunks(raw, 3500);
+    const chunks = splitTranslateChunks(raw, alternate ? 120 : 3500);
     const signal = trAbort ? trAbort.signal : undefined;
 
-    Promise.all(chunks.map((c) => fetchTranslateChunk(c, signal)))
+    (alternate ? fetchMyMemorySequential(chunks,signal).then(v=>[v]) : Promise.all(chunks.map((c) => fetchTranslateChunk(c, signal))))
       .then((parts) => {
         if (disposed || seq !== trSeq) return;
         const translated = parts.join('');
@@ -299,7 +372,19 @@
       .catch((err) => {
         if (disposed || seq !== trSeq || (err && err.name === 'AbortError')) return;
         pop.setAttribute('data-state', 'error');
-        if (bodyEl) bodyEl.textContent = '翻译失败：' + (err && err.message ? err.message : '网络异常');
+        if (bodyEl) {
+          bodyEl.textContent = '翻译失败，请检查网络后重试。';
+          if (!alternate) {
+            const retry = document.createElement('button');
+            retry.type = 'button'; retry.className = 'ag-tr-btn';
+            retry.textContent = '同意将选中文字发送给 MyMemory 重试';
+            retry.addEventListener('click',ev=>{
+              ev.stopPropagation();
+              if (!disposed && seq === trSeq) runSelectionTranslate(rect,raw,true);
+            },{once:true});
+            bodyEl.appendChild(document.createElement('br'));bodyEl.appendChild(retry);
+          }
+        }
         positionTranslatePopover(pop, rect);
       });
   }
@@ -373,11 +458,21 @@
     if (pop) pop.remove();
     const trPill = document.getElementById(TR_PILL_ID);
     if (trPill) trPill.remove();
+    if (window.__ag_sel_translate_cleanup === cleanupAll) delete window.__ag_sel_translate_cleanup;
     if (window.__ag_sel_translate_ver === VER) {
       delete window.__ag_sel_translate_ver;
     }
+
   }
 
   window.__ag_sel_translate_ver = VER;
   window.__ag_sel_translate_cleanup = cleanupAll;
 })();
+
+    })(scoped);
+    fn=window[cleanup];
+    if(typeof fn!=='function')throw Error('Plugin failed to mount: '+id);
+    window[cleanup]=dispose;
+    if(owner==='theme')host.onCleanup(dispose);
+  }catch(e){dispose();throw e}
+})(typeof ctx==='object'&&ctx?ctx:null);

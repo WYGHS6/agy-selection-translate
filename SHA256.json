@@ -1,0 +1,49 @@
+{
+  "files": [
+    {
+      "path": "agy-plugin.json",
+      "bytes": 891,
+      "sha256": "07636303727b99d3ff57a5e261a40184631ef64b2c3785004e845be584510486"
+    },
+    {
+      "path": "assets/logo.svg",
+      "bytes": 531,
+      "sha256": "8449d992b3436fbeed52cabb7db5d8080bc08518a51f20311b800ad86abec478"
+    },
+    {
+      "path": "LICENSE",
+      "bytes": 1084,
+      "sha256": "5d62014ee0e349fc22f941dec0b0cfffdf960ad7f17a0f4d1094645a706696ca"
+    },
+    {
+      "path": "mcp_config.json",
+      "bytes": 149,
+      "sha256": "fea2e2c88c66c07d9d477920fabfcc2069be61b492b07764e9166457faf4503e"
+    },
+    {
+      "path": "plugin.json",
+      "bytes": 445,
+      "sha256": "5c7f346f4fc662b537dff5b98965a53f855df9e202950c63e18a216e35074912"
+    },
+    {
+      "path": "README.md",
+      "bytes": 4524,
+      "sha256": "3aa69459ec7a53a64774c6f33e1979bca598ff41061aee4f8ab93a4a4c866053"
+    },
+    {
+      "path": "server/translate_mcp.mjs",
+      "bytes": 8645,
+      "sha256": "158e2c630fdf899905908ee1139f9d11cc208caedbc50437f6531ecfcd098acd"
+    },
+    {
+      "path": "src/translate-inject.js",
+      "bytes": 15798,
+      "sha256": "12489cea044ead22e28e418b94cbe2d0983a7fbd1bf039738f837e6242ccceea"
+    },
+    {
+      "path": "src/translate.css",
+      "bytes": 3271,
+      "sha256": "536e59bce6de83a46a59adfa7649bc578b05cacc0682867c6b7ce4280aff9328"
+    }
+  ]
+}

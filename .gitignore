@@ -1,4 +1,1 @@
 *.zip
-.daemon.pid
-dist/
-backups/

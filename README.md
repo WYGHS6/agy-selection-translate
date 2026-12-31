@@ -1,40 +1,67 @@
-# AGY Selection Translate（Antigravity 独立划词翻译插件）
+# agy-selection-translate
 
-为 **Antigravity Desktop** 打造的独立划词翻译插件——**选中文本后先弹出 `翻译` 按钮，点击才发起翻译**，告别误触弹窗，支持最长 `12,000` 字符长文本分段翻译，适配浅色/深色双主题，现在已支持通过原生 Antigravity 插件 + CDP 独立运行（零依赖 `theme-patch`）**（`v2.0.0`）。
+Antigravity 聊天界面**轻量划词翻译浮窗**扩展（`v2.0.2` 独立插件版，零依赖汉化补丁，同时兼容 `chuanban-antigravity-theme-patch` `v6.5.2` 及以下版本的 `user/` 挂载与自动互让）
 
-## 功能特性
+## v2.0.2 核心特性
 
-- **完全独立插件化**：内置轻量 Node stdio MCP 服务与 `2000ms` CDP 自动注入守护（[`server/translate_mcp.mjs`](server/translate_mcp.mjs)），启用插件即自动注入所有 Antigravity 窗口，无需挂载 `theme-patch`。
-- **按需点击翻译**：在聊天区选中英文（2～12,000 字符）后，选区旁弹出紧凑的 `翻译` 小按钮，点击后才请求翻译。
-- **长文本分段 & 双通道**：优先走 Google Translate 免费接口 `POST` 分段请求（每段 3,500 字符），异常时自动回退 MyMemory，内置 80 条内存缓存。
-- **便捷交互**：支持一键复制译文、`Esc` 或点击空白关闭；自动忽略输入框、代码块编辑器和终端区域。
-- **双主题适配**：自动跟随 Antigravity 浅色/深色主题切换浮窗配色。
+- **按需点击翻译，绝不乱弹**：在聊天正文选中英文（2～12,000 字符）后先弹出紧凑的「翻译」按钮，点击后才发起翻译请求；自动跳过输入框、代码块与终端区域
+- **长文本分段 & 双通道容错**：默认通过 Google 翻译分段请求并缓存译文；若网络请求失败，可由用户手动确认后改走 MyMemory 备选通道（请勿提交敏感文本）
+- **交互顺手 & 双主题适配**：支持一键复制译文、`Esc` 或点击空白处关闭，自动跟随 Antigravity 深色/浅色主题配色
+- **全新独立插件架构（v2.0.2）**：不再强依赖 `theme-patch`，自带零第三方依赖的 CDP 自动注入 MCP 守护进程，可单独安装，也可与同系列其它 3 款插件（一键压缩、长文本折叠、搜索定位）同时启用无冲突
 
-## 安装方法
+---
 
-### 方式一：独立插件模式（推荐，零依赖）
+## 🤖 懒人一键安装（给 AI Agent 看）
 
-**一键命令安装（需已安装 `agy` CLI）：**
+如果你懒得手动折腾，直接把本仓库链接发给你的 AI 助手（Antigravity / Claude Code / Codex 等），说一句：
 
-```bash
-agy plugin install https://github.com/wsnmm3/agy-selection-translate
-```
+> **帮我按这个仓库的 README 安装 `agy-selection-translate` 插件**
 
-**或手动部署：**
+### AI Agent 执行指引
 
-1. 将本仓库克隆到 Antigravity 插件目录 `~/.gemini/config/plugins/agy-selection-translate/`（Windows 下为 `%USERPROFILE%\.gemini\config\plugins\agy-selection-translate\`）。
-2. 确保仓库根目录自带的 `mcp_config.json`、`plugin.json`、`assets/logo.svg` 与 `server/translate_mcp.mjs` 完整存在（默认直接通过 `node server/translate_mcp.mjs` 启动）。
-3. 确保 Antigravity 启动参数带有 `--remote-debugging-port=0`，重启 Antigravity 后在「扩展插件」中启用 **划词翻译 · Selection Translate** 即可生效。
+当用户要求你安装本插件时，请严格按以下步骤操作：
 
-### 方式二：通过 AGY Dock 安装
+1. **检查环境**：确认本机已安装 `Node.js >= 22.0.0`（本插件仅使用内置 API，无需执行 `npm install`）
+2. **确定安装目录**：
+   - Windows：`%USERPROFILE%\.gemini\config\plugins\agy-selection-translate\`
+   - macOS / Linux：`~/.gemini/config/plugins/agy-selection-translate/`
+3. **备份已有目录（如有）**：若目标目录已存在且有文件，先完整备份到同级或 `backups\` 目录，严禁无备份覆盖用户自定义修改
+4. **下载并落盘**：从本仓库最新 Release 下载 `AGY划词翻译-v2.0.2.zip`（或拉取仓库文件），解压到上述目标目录，确保目录根下直接包含 `plugin.json`、`mcp_config.json`、`agy-plugin.json`、`assets/`、`server/`、`src/`；若存在 `SHA256.json`，逐项核对文件哈希
+5. **避免重复挂载**：
+   - 本插件自带 `theme-patch` 检测与互让机制，若用户已通过 `theme-patch/user/` 挂载同一插件，请勿重复写入两份
+   - 可与 `agy-compact-button`、`agy-paste-card`、`agy-search-jump` 共存，无需卸载它们
+6. **安全边界**：**严禁**强杀或重启正在运行的 Antigravity 宿主进程，**严禁**修改 `app.asar`；文件落盘并校验完成后，提示用户在 Antigravity 的插件管理中启用 `agy-selection-translate`（或方便时自行重启 Antigravity）即可生效
 
-本插件已遵循 [`AGY-Dock`](https://github.com/haoan33/AGY-Dock) 插件规范（内置 `agy-plugin.json` 与 `--daemon` / `--stop` 无头守护模式），可直接从 Releases 下载 `wsnmm3.agy-selection-translate-v*.zip` 拖入 **AGY Dock → 我的插件** 安装，或在第三方市场一键安装。
+---
 
-### 方式三：兼容 `theme-patch` 注入模式
+## 手动安装方式
 
-如果你仍在使用 [chuanban-antigravity-theme-patch](https://github.com/Anarcadia/chuanban-antigravity-theme-patch)，也可继续将根目录的 `custom.js` 与 `custom.css` 放入 `theme-patch/user/` 目录使用。
+### 方式一：独立 Antigravity 插件安装（推荐，零依赖汉化补丁）
 
-## 贡献者 / Contributors
+1. 确保本机已安装 `Node.js 22+`，且 Antigravity 启动已开启调试端口（如 `--remote-debugging-port=9222` 或已生成 `DevToolsActivePort`）
+2. 下载本仓库根目录或 Release 中的 `AGY划词翻译-v2.0.2.zip`，完整解压至：
+   - `%USERPROFILE%\.gemini\config\plugins\agy-selection-translate\`
+3. 在 Antigravity 插件管理中启用 `agy-selection-translate`（或重启 Antigravity）即可自动注入
 
-- **wsnmm3** — 项目发起与初版实现
-- **Gemini 4 Hydrogen (Hajimi)** — 独立插件化改造（CDP 自动注入守护与 `theme-patch` 解耦）
+### 方式二：已有 `theme-patch` 用户挂载
+
+若本机已安装 [chuanban-antigravity-theme-patch](https://github.com/Anarcadia/chuanban-antigravity-theme-patch)，也可将 `src/translate-inject.js` 与 `src/translate.css` 合并追加至 `theme-patch/user/custom.js` 与 `custom.css`，按 `Ctrl+R` 热重载生效
+
+---
+
+## 同系列插件（可独立安装，也可四件套共存）
+
+- 一键压缩：[WYGHS6/agy-compact-button](https://github.com/WYGHS6/agy-compact-button)
+- 长文本折叠：[WYGHS6/agy-paste-card](https://github.com/WYGHS6/agy-paste-card)
+- 搜索定位：[WYGHS6/agy-search-jump](https://github.com/WYGHS6/agy-search-jump)
+- 划词翻译（本仓库）：[WYGHS6/agy-selection-translate](https://github.com/WYGHS6/agy-selection-translate)
+
+## 说明
+
+- **适用版本**：Antigravity `2.36 ~ 2.43+`（已在 `2.43.1` 与 `theme-patch v6.5.2` 实测兼容）
+- 翻译请求直连 `translate.googleapis.com`（失败时需手动确认才启用 MyMemory），请确保本机网络环境可访问
+- 本插件仅作前端选区交互增强，不修改 Antigravity 核心二进制文件
+
+## License
+
+MIT
