@@ -1,13 +1,13 @@
 # agy-selection-translate
 
-Antigravity 聊天界面**轻量划词翻译浮窗**扩展（`v2.0.2` 独立插件版，零依赖汉化补丁，同时兼容 `chuanban-antigravity-theme-patch` `v6.5.2` 及以下版本的 `user/` 挂载与自动互让）
+为 **Antigravity Desktop** 聊天界面打造的轻量划词翻译浮窗扩展——**选中文本后先弹出 `翻译` 按钮，点击才发起翻译**，告别误触弹窗，支持最长 `12,000` 字符长文本分段翻译与浅色/深色双主题（`v2.0.2` 独立插件版，零依赖汉化补丁，同时兼容 `chuanban-antigravity-theme-patch` `v6.5.2` 及以下版本的 `user/` 挂载与自动互让）。懒得手动折腾的话，也可以直接把本仓库链接丢给你的 AI Agent 一键代装。
 
-## v2.0.2 核心特性
+## 功能特性
 
-- **按需点击翻译，绝不乱弹**：在聊天正文选中英文（2～12,000 字符）后先弹出紧凑的「翻译」按钮，点击后才发起翻译请求；自动跳过输入框、代码块与终端区域
-- **长文本分段 & 双通道容错**：默认通过 Google 翻译分段请求并缓存译文；若网络请求失败，可由用户手动确认后改走 MyMemory 备选通道（请勿提交敏感文本）
-- **交互顺手 & 双主题适配**：支持一键复制译文、`Esc` 或点击空白处关闭，自动跟随 Antigravity 深色/浅色主题配色
-- **全新独立插件架构（v2.0.2）**：不再强依赖 `theme-patch`，自带零第三方依赖的 CDP 自动注入 MCP 守护进程，可单独安装，也可与同系列其它 3 款插件（一键压缩、长文本折叠、搜索定位）同时启用无冲突
+- **按需点击翻译，绝不乱弹**：在聊天正文选中英文（2～12,000 字符）后，选区旁弹出紧凑的「翻译」按钮，点击后才发起翻译请求；自动忽略输入框、代码块编辑器和终端区域
+- **长文本分段、缓存与双通道容错**：默认使用 Google 翻译接口分段请求（每段 3,500 字符），内置 80 条内存缓存；若网络请求失败，可由用户手动确认后改走 MyMemory 备选通道（请勿提交敏感文本）
+- **便捷交互 & 双主题适配**：支持一键复制译文、`Esc` 或点击空白关闭，自动跟随 Antigravity 深色/浅色主题切换浮窗配色
+- **热重载安全 & 独立免汉化（v2.0.2）**：内置 `__ag_translate_cleanup` 自清理钩子，热重载不残留僵尸监听器；自带零第三方依赖的 CDP 自动注入 MCP 守护进程，不再强依赖 `theme-patch`，可单独安装，也可与 `agy-compact-button`、`agy-paste-card`、`agy-search-jump` 同时启用完全隔离无冲突
 
 ---
 
@@ -41,7 +41,7 @@ Antigravity 聊天界面**轻量划词翻译浮窗**扩展（`v2.0.2` 独立插�
 1. 确保本机已安装 `Node.js 22+`，且 Antigravity 启动已开启调试端口（如 `--remote-debugging-port=9222` 或已生成 `DevToolsActivePort`）
 2. 下载本仓库根目录或 Release 中的 `AGY划词翻译-v2.0.2.zip`，完整解压至：
    - `%USERPROFILE%\.gemini\config\plugins\agy-selection-translate\`
-3. 在 Antigravity 插件管理中启用 `agy-selection-translate`（或重启 Antigravity）即可自动注入
+3. 在 Antigravity 插件管理中启用 `agy-selection-translate`（或重启 Antigravity），MCP 守护进程会自动每 2 秒检查并注入脚本与样式
 
 ### 方式二：已有 `theme-patch` 用户挂载
 
@@ -59,7 +59,7 @@ Antigravity 聊天界面**轻量划词翻译浮窗**扩展（`v2.0.2` 独立插�
 ## 说明
 
 - **适用版本**：Antigravity `2.36 ~ 2.43+`（已在 `2.43.1` 与 `theme-patch v6.5.2` 实测兼容）
-- 翻译请求直连 `translate.googleapis.com`（失败时需手动确认才启用 MyMemory），请确保本机网络环境可访问
+- 翻译请求直连 `translate.googleapis.com`（失败时需手动确认才启用 MyMemory），请确保本机网络环境（或代理）可正常访问
 - 本插件仅作前端选区交互增强，不修改 Antigravity 核心二进制文件
 
 ## License

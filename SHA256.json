@@ -27,8 +27,8 @@
     },
     {
       "path": "README.md",
-      "bytes": 4524,
-      "sha256": "3aa69459ec7a53a64774c6f33e1979bca598ff41061aee4f8ab93a4a4c866053"
+      "bytes": 5050,
+      "sha256": "05ee7e61f7448e9c8bdb894fbefd7f626bbacf18dd8962d5e4ec545b975b2900"
     },
     {
       "path": "server/translate_mcp.mjs",
