@@ -1,11 +1,6 @@
 {
   "files": [
     {
-      "path": "agy-plugin.json",
-      "bytes": 891,
-      "sha256": "07636303727b99d3ff57a5e261a40184631ef64b2c3785004e845be584510486"
-    },
-    {
       "path": "assets/logo.svg",
       "bytes": 531,
       "sha256": "8449d992b3436fbeed52cabb7db5d8080bc08518a51f20311b800ad86abec478"
@@ -27,18 +22,18 @@
     },
     {
       "path": "README.md",
-      "bytes": 5050,
-      "sha256": "05ee7e61f7448e9c8bdb894fbefd7f626bbacf18dd8962d5e4ec545b975b2900"
+      "bytes": 5030,
+      "sha256": "1b80d458f0e9a25d65567265045b7a7571a0fcb40b76116bf934a4973f2309e3"
     },
     {
       "path": "server/translate_mcp.mjs",
-      "bytes": 8645,
-      "sha256": "158e2c630fdf899905908ee1139f9d11cc208caedbc50437f6531ecfcd098acd"
+      "bytes": 10811,
+      "sha256": "98e3e95f2b806f7d733320599b46413786f8004e0d5acafbdb31804ea086923d"
     },
     {
       "path": "src/translate-inject.js",
-      "bytes": 15798,
-      "sha256": "12489cea044ead22e28e418b94cbe2d0983a7fbd1bf039738f837e6242ccceea"
+      "bytes": 17712,
+      "sha256": "a54cd2ecdad3e8958d1a0896ab5f24d542d1b149ac497e931a27342407755151"
     },
     {
       "path": "src/translate.css",

@@ -26,7 +26,7 @@
    - Windows：`%USERPROFILE%\.gemini\config\plugins\agy-selection-translate\`
    - macOS / Linux：`~/.gemini/config/plugins/agy-selection-translate/`
 3. **备份已有目录（如有）**：若目标目录已存在且有文件，先完整备份到同级或 `backups\` 目录，严禁无备份覆盖用户自定义修改
-4. **下载并落盘**：从本仓库最新 Release 下载 `AGY划词翻译-v2.0.2.zip`（或拉取仓库文件），解压到上述目标目录，确保目录根下直接包含 `plugin.json`、`mcp_config.json`、`agy-plugin.json`、`assets/`、`server/`、`src/`；若存在 `SHA256.json`，逐项核对文件哈希
+4. **下载并落盘**：从本仓库最新 Release 下载 `AGY划词翻译-v2.0.2.zip`（或拉取仓库文件），解压到上述目标目录，确保目录根下直接包含 `plugin.json`、`mcp_config.json`、`assets/`、`server/`、`src/`；若存在 `SHA256.json`，逐项核对文件哈希
 5. **避免重复挂载**：
    - 本插件自带 `theme-patch` 检测与互让机制，若用户已通过 `theme-patch/user/` 挂载同一插件，请勿重复写入两份
    - 可与 `agy-compact-button`、`agy-paste-card`、`agy-search-jump` 共存，无需卸载它们

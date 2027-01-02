@@ -78,6 +78,7 @@
       copyBtn.addEventListener('click', (ev) => {
         ev.preventDefault();
         ev.stopPropagation();
+        if (pop.getAttribute('data-state') !== 'done') return;
         const bodyEl = pop.querySelector('.ag-tr-body');
         const txt = bodyEl ? bodyEl.textContent || '' : '';
         if (txt && navigator.clipboard && navigator.clipboard.writeText) {
@@ -159,8 +160,9 @@
   function isIgnoredSelectionTarget(node) {
     const el = node && node.nodeType === 1 ? node : node && node.parentElement;
     if (!el || !el.closest) return false;
+    if (el.isContentEditable) return true;
     return Boolean(
-      el.closest('#' + TR_ID + ', [data-ag-token-ui="1"], [contenteditable="true"], textarea, input, .monaco-editor, .xterm')
+      el.closest('#' + TR_ID + ', [data-ag-token-ui="1"], [contenteditable], textarea, input, .monaco-editor, .xterm')
     );
   }
 
@@ -199,6 +201,15 @@
     return chunks;
   }
 
+  function makeTimeoutSignal(parentSignal, ms) {
+    if (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function') {
+      const ts = AbortSignal.timeout(ms);
+      if (parentSignal && typeof AbortSignal.any === 'function') return AbortSignal.any([parentSignal, ts]);
+      return ts;
+    }
+    return parentSignal;
+  }
+
   function fetchGoogleTranslateChunk(chunk, signal, client) {
     const cid = client || 'dict-chrome-ex';
     return Promise.resolve()
@@ -207,7 +218,7 @@
           method: 'POST',
           headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
           body: 'q=' + encodeURIComponent(chunk),
-          signal: signal
+          signal: makeTimeoutSignal(signal, 8000)
         })
       )
       .then((res) => {
@@ -228,7 +239,7 @@
       .then(() =>
         fetch(
           'https://api.mymemory.translated.net/get?q=' + encodeURIComponent(chunk) + '&langpair=en|zh-CN',
-          { signal: signal }
+          { signal: makeTimeoutSignal(signal, 8000) }
         )
       )
       .then((res) => {
@@ -236,7 +247,10 @@
         return res.json();
       })
       .then((data) => {
-        const out = data && data.responseData && data.responseData.translatedText;
+        if (!data || Number(data.responseStatus) !== 200 || data.quotaFinished) {
+          throw new Error('MyMemory status ' + (data && data.responseStatus));
+        }
+        const out = data.responseData && data.responseData.translatedText;
         if (!out) throw new Error('Empty result');
         return out;
       });
@@ -336,6 +350,12 @@
     const titleEl = pop.querySelector('.ag-tr-title');
     if (titleEl) titleEl.textContent = '译 · EN → 中文';
 
+    if (trAbort) {
+      try { trAbort.abort(); } catch {}
+      trAbort = null;
+    }
+    const seq = ++trSeq;
+
     if (trCache.has(raw)) {
       pop.setAttribute('data-state', 'done');
       if (bodyEl) bodyEl.textContent = trCache.get(raw);
@@ -343,17 +363,20 @@
       return;
     }
 
-    if (trAbort) {
-      try { trAbort.abort(); } catch {}
+    if (alternate && raw.length > 2000) {
+      pop.setAttribute('data-state', 'error');
+      if (bodyEl) bodyEl.textContent = '备选通道单次上限 2000 字符，请分段划选重试。';
+      positionTranslatePopover(pop, rect);
+      return;
     }
-    const seq = ++trSeq;
+
     trAbort = typeof AbortController !== 'undefined' ? new AbortController() : null;
 
     pop.setAttribute('data-state', 'loading');
     if (bodyEl) bodyEl.textContent = '正在翻译…';
     positionTranslatePopover(pop, rect);
 
-    const chunks = splitTranslateChunks(raw, alternate ? 120 : 3500);
+    const chunks = splitTranslateChunks(raw, alternate ? 350 : 3500);
     const signal = trAbort ? trAbort.signal : undefined;
 
     (alternate ? fetchMyMemorySequential(chunks,signal).then(v=>[v]) : Promise.all(chunks.map((c) => fetchTranslateChunk(c, signal))))
@@ -394,7 +417,12 @@
     const sel = window.getSelection();
     if (!sel || sel.isCollapsed || sel.rangeCount === 0) return;
     const range = sel.getRangeAt(0);
-    if (isIgnoredSelectionTarget(range.commonAncestorContainer)) return;
+    if (
+      isIgnoredSelectionTarget(range.commonAncestorContainer) ||
+      isIgnoredSelectionTarget(range.startContainer) ||
+      isIgnoredSelectionTarget(range.endContainer) ||
+      isIgnoredSelectionTarget(document.activeElement)
+    ) return;
 
     const raw = String(sel.toString() || '').trim();
     if (!shouldTranslateSelection(raw)) return;
@@ -407,6 +435,7 @@
 
   function onDocMouseUp(ev) {
     if (disposed) return;
+    if (ev && typeof ev.button === 'number' && ev.button !== 0) return;
     if (
       ev &&
       ev.target instanceof Element &&
@@ -442,9 +471,23 @@
     }
   }
 
+  function onDocScrollCapture(ev) {
+    if (disposed) return;
+    if (ev && ev.target instanceof Element && ev.target.closest('#' + TR_ID)) return;
+    hideTranslateTriggerPill();
+    hideTranslatePopover();
+  }
+  function onWinLayoutDismiss() {
+    if (disposed) return;
+    hideTranslateTriggerPill();
+    hideTranslatePopover();
+  }
   document.addEventListener('mouseup', onDocMouseUp, true);
   document.addEventListener('mousedown', onDocMouseDown, true);
   document.addEventListener('keydown', onDocKeyDown, true);
+  document.addEventListener('scroll', onDocScrollCapture, true);
+  window.addEventListener('resize', onWinLayoutDismiss, { passive: true });
+  window.addEventListener('blur', onWinLayoutDismiss);
 
   function cleanupAll() {
     if (disposed) return;
@@ -452,6 +495,9 @@
     document.removeEventListener('mouseup', onDocMouseUp, true);
     document.removeEventListener('mousedown', onDocMouseDown, true);
     document.removeEventListener('keydown', onDocKeyDown, true);
+    document.removeEventListener('scroll', onDocScrollCapture, true);
+    window.removeEventListener('resize', onWinLayoutDismiss);
+    window.removeEventListener('blur', onWinLayoutDismiss);
     hideTranslateTriggerPill();
     hideTranslatePopover();
     const pop = document.getElementById(TR_ID);
